@@ -10,7 +10,7 @@ use task_maker_diagnostics::{CodeSpan, Diagnostic};
 
 use crate::ioi::{
     get_language_from_extension, language_code, language_name_from_code, IOITask, SubtaskId,
-    LANGUAGES,
+    LANGUAGE_MAP,
 };
 use crate::sanity_checks::{make_sanity_check, SanityCheck, SanityCheckCategory};
 use crate::EvaluationData;
@@ -171,7 +171,7 @@ impl SanityCheck for StatementValid {
         }
 
         let mut found_languages = Vec::new();
-        for language in LANGUAGES {
+        for (language, _code) in LANGUAGE_MAP {
             if let Some(path) = find_language_statement_pdf(task, language) {
                 if check_statement(&path)? {
                     found_valid_statement = true;
@@ -184,7 +184,7 @@ impl SanityCheck for StatementValid {
             eval.add_diagnostic(
                 Diagnostic::error("There is no functioning statement file").with_note(format!(
                     "Consider adding a statement in any of the languages supported by CMS ({})",
-                    LANGUAGES.join(", ")
+                    LANGUAGE_MAP.iter().map(|(lang, _)| lang).join(", ")
                 )),
             )?;
         } else if !found_languages.is_empty() {
@@ -308,7 +308,7 @@ impl SanityCheck for StatementCompiledOrGit {
             check_statement(&path)?;
         }
 
-        for language in LANGUAGES {
+        for (language, _code) in LANGUAGE_MAP {
             if let Some(path) = find_language_statement_pdf(task, language) {
                 check_statement(&path)?;
             }

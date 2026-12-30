@@ -15,71 +15,6 @@ mod booklet;
 #[allow(clippy::module_inception)]
 mod statement;
 
-/// List of languages supported by CMS for statements
-pub const LANGUAGES: [&str; 61] = [
-    "afrikaans",
-    "arabic",
-    "armenian",
-    "azerbaijani",
-    "belarusian",
-    "bengali",
-    "bosnian",
-    "bulgarian",
-    "catalan",
-    "chinese",
-    "croatian",
-    "czech",
-    "danish",
-    "dutch",
-    "english",
-    "estonian",
-    "filipino",
-    "finnish",
-    "french",
-    "georgian",
-    "german",
-    "greek",
-    "hebrew",
-    "hindi",
-    "hungarian",
-    "icelandic",
-    "indonesian",
-    "irish",
-    "italian",
-    "japanese",
-    "kazakh",
-    "korean",
-    "kyrgyz",
-    "latvian",
-    "lithuanian",
-    "luxembourgish",
-    "macedonian",
-    "malay",
-    "mongolian",
-    "norwegian",
-    "persian",
-    "polish",
-    "portuguese",
-    "romanian",
-    "russian",
-    "serbian",
-    "sinhala",
-    "slovak",
-    "slovene",
-    "spanish",
-    "swedish",
-    "tajik",
-    "tamil",
-    "thai",
-    "turkish",
-    "turkmen",
-    "ukrainian",
-    "urdu",
-    "uzbek",
-    "vietnamese",
-    "other",
-];
-
 /// Mapping from CMS statement language names to their language codes (matching `cms`'s
 /// `LANGUAGE_MAP` in `cmscontrib/loaders/base_loader.py`).
 pub const LANGUAGE_MAP: [(&str, &str); 61] = [
@@ -281,7 +216,7 @@ fn find_statement_files(task_dir: &Path) -> Vec<(String, PathBuf)> {
 
 fn is_valid_statement_name(name: &str) -> bool {
     // if the file name is a language name recognized by cms, it is valid
-    if LANGUAGES.contains(&name) {
+    if language_code(name).is_some() {
         return true;
     }
 
