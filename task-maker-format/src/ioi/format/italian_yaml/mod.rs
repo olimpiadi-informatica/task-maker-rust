@@ -736,11 +736,15 @@ pub fn parse_task<P: AsRef<Path>>(
                             .iter()
                             .sorted_by_key(|(id, _)| *id)
                             .map(|(_, st)| {
-                                let testcases = st
-                                    .testcases
-                                    .iter()
-                                    .map(|tc_num| format!("{tc_num:03}"))
-                                    .join("|");
+                                let testcases = if st.testcases.is_empty() {
+                                    // Empty regex "" matches every testcase in Python/CMS.
+                                    "^$".to_string()
+                                } else {
+                                    st.testcases
+                                        .iter()
+                                        .map(|tc_num| format!("{tc_num:03}"))
+                                        .join("|")
+                                };
                                 ScoreTypeGroupParameters::List((st.max_score, testcases))
                             })
                             .collect(),
