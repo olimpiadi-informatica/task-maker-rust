@@ -9,8 +9,7 @@ use regex::Regex;
 use task_maker_diagnostics::{CodeSpan, Diagnostic};
 
 use crate::ioi::{
-    get_language_from_extension, language_code, language_name_from_code, IOITask, SubtaskId,
-    LANGUAGE_MAP,
+    get_language_from_extension, language_name_from_code, IOITask, SubtaskId, LANGUAGE_MAP,
 };
 use crate::sanity_checks::{make_sanity_check, SanityCheck, SanityCheckCategory};
 use crate::EvaluationData;
@@ -190,9 +189,8 @@ impl SanityCheck for StatementValid {
         } else if !found_languages.is_empty() {
             // CMS defaults primary_language to "it" when unset in task.yaml.
             let primary_language = task.primary_language.as_deref().unwrap_or("it");
-            let has_primary = found_languages
-                .iter()
-                .any(|lang| language_code(lang) == Some(primary_language));
+            let primary_name = language_name_from_code(primary_language);
+            let has_primary = primary_name.is_some_and(|name| found_languages.contains(&name));
             if !has_primary {
                 let mut diagnostic = Diagnostic::error(format!(
                     "Missing statement for primary language '{primary_language}'"
@@ -201,7 +199,7 @@ impl SanityCheck for StatementValid {
                     "Found statements for: {}",
                     found_languages.join(", ")
                 ));
-                if let Some(lang_name) = language_name_from_code(primary_language) {
+                if let Some(lang_name) = primary_name {
                     diagnostic = diagnostic.with_help(format!(
                         "Add a statement for '{lang_name}' or update primary_language in task.yaml"
                     ));
