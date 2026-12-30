@@ -341,6 +341,13 @@ pub(super) enum ScoreTypeGroupParameters {
     },
 }
 
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(untagged)]
+pub(super) enum ScoreTypeParameters {
+    Sum(f64),
+    Group(Vec<ScoreTypeGroupParameters>),
+}
+
 /// Deserialized data from the task.yaml of a IOI format task.
 #[derive(Debug, Serialize, Deserialize)]
 pub(super) struct TaskYAML {
@@ -355,7 +362,7 @@ pub(super) struct TaskYAML {
     pub score_type: Option<TestcaseScoreAggregator>,
     /// The parameters of the score type.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub score_type_parameters: Option<Vec<ScoreTypeGroupParameters>>,
+    pub score_type_parameters: Option<ScoreTypeParameters>,
     /// The number of inputs of the task
     #[serde(skip_serializing_if = "Option::is_none")]
     pub n_input: Option<usize>,
@@ -701,27 +708,44 @@ pub fn parse_task<P: AsRef<Path>>(
     if task_yaml_overwrite {
         if !task_yaml_path.exists() || is_tm_deletable(&task_yaml_path)? {
             if !eval_config.dry_run {
-                yaml.score_type_parameters = Some(
-                    subtasks
-                        .iter()
-                        .sorted_by_key(|(id, _)| *id)
-                        .map(|(_, st)| {
-                            let testcases = st
-                                .testcases
-                                .iter()
-                                .map(|tc_num| format!("{tc_num:03}"))
-                                .join("|");
-                            ScoreTypeGroupParameters::List((st.max_score, testcases))
-                        })
-                        .collect(),
-                );
-
                 let n_input = subtasks
                     .values()
                     .flat_map(|st| st.testcases.clone())
                     .unique()
                     .count();
                 yaml.n_input = Some(n_input);
+
+                yaml.score_type_parameters = Some(match testcase_score_aggregator {
+                    TestcaseScoreAggregator::Sum => {
+                        if subtasks.len() != 1 {
+                            bail!(
+                                "Cannot write task.yaml with score_type Sum and {} subtasks (CMS Sum expects a single per-testcase score)",
+                                subtasks.len()
+                            );
+                        }
+                        let st = subtasks.values().next().unwrap();
+                        let per_tc = if n_input == 0 {
+                            0.0
+                        } else {
+                            st.max_score / n_input as f64
+                        };
+                        ScoreTypeParameters::Sum(per_tc)
+                    }
+                    TestcaseScoreAggregator::Min => ScoreTypeParameters::Group(
+                        subtasks
+                            .iter()
+                            .sorted_by_key(|(id, _)| *id)
+                            .map(|(_, st)| {
+                                let testcases = st
+                                    .testcases
+                                    .iter()
+                                    .map(|tc_num| format!("{tc_num:03}"))
+                                    .join("|");
+                                ScoreTypeGroupParameters::List((st.max_score, testcases))
+                            })
+                            .collect(),
+                    ),
+                });
 
                 let file = File::create(&task_yaml_path).with_context(|| {
                     format!("Cannot open task.yaml from {}", task_yaml_path.display())

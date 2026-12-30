@@ -8,7 +8,9 @@ use itertools::Itertools;
 use task_maker_lang::GraderMap;
 
 use super::italian_yaml::TaskYAML;
-use crate::ioi::italian_yaml::{ScoreTypeGroupParameters, TaskYAMLOrig, TM_ALLOW_DELETE_COOKIE};
+use crate::ioi::italian_yaml::{
+    ScoreTypeGroupParameters, ScoreTypeParameters, TaskYAMLOrig, TM_ALLOW_DELETE_COOKIE,
+};
 use crate::ioi::sanity_checks::get_sanity_checks;
 use crate::ioi::{
     make_task_booklets, BatchTypeData, Checker, CommunicationTypeData, IOITask,
@@ -76,31 +78,48 @@ pub fn parse_task<P: AsRef<Path>>(
 
     let task_yaml_path = task_dir.join("task.yaml");
     if !eval_config.dry_run {
-        config.score_type_parameters = Some(
-            subtasks
-                .iter()
-                .sorted_by_key(|(id, _)| *id)
-                .map(|(_, st)| {
-                    let testcases = st
-                        .testcases
-                        .iter()
-                        .map(|tc_num| format!("{tc_num:03}"))
-                        .collect();
-                    ScoreTypeGroupParameters::Dict {
-                        max_score: st.max_score,
-                        testcases,
-                        always_show_testcases: st.always_show_testcases,
-                    }
-                })
-                .collect(),
-        );
-
         let n_input = subtasks
             .values()
             .flat_map(|st| st.testcases.clone())
             .unique()
             .count();
         config.n_input = Some(n_input);
+
+        config.score_type_parameters = Some(match testcase_score_aggregator {
+            TestcaseScoreAggregator::Sum => {
+                if subtasks.len() != 1 {
+                    bail!(
+                        "Cannot write task.yaml with score_type Sum and {} subtasks (CMS Sum expects a single per-testcase score)",
+                        subtasks.len()
+                    );
+                }
+                let st = subtasks.values().next().unwrap();
+                let per_tc = if n_input == 0 {
+                    0.0
+                } else {
+                    st.max_score / n_input as f64
+                };
+                ScoreTypeParameters::Sum(per_tc)
+            }
+            TestcaseScoreAggregator::Min => ScoreTypeParameters::Group(
+                subtasks
+                    .iter()
+                    .sorted_by_key(|(id, _)| *id)
+                    .map(|(_, st)| {
+                        let testcases = st
+                            .testcases
+                            .iter()
+                            .map(|tc_num| format!("{tc_num:03}"))
+                            .collect();
+                        ScoreTypeGroupParameters::Dict {
+                            max_score: st.max_score,
+                            testcases,
+                            always_show_testcases: st.always_show_testcases,
+                        }
+                    })
+                    .collect(),
+            ),
+        });
 
         let file = File::create(&task_yaml_path)
             .with_context(|| format!("Cannot open task.yaml from {}", task_yaml_path.display()))?;
