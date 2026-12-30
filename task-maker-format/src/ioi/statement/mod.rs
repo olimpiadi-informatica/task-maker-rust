@@ -80,6 +80,88 @@ pub const LANGUAGES: [&str; 61] = [
     "other",
 ];
 
+/// Mapping from CMS statement language names to their language codes (matching `cms`'s
+/// `LANGUAGE_MAP` in `cmscontrib/loaders/base_loader.py`).
+pub const LANGUAGE_MAP: [(&str, &str); 61] = [
+    ("afrikaans", "af"),
+    ("arabic", "ar"),
+    ("armenian", "hy"),
+    ("azerbaijani", "az"),
+    ("belarusian", "be"),
+    ("bengali", "bn"),
+    ("bosnian", "bs"),
+    ("bulgarian", "bg"),
+    ("catalan", "ca"),
+    ("chinese", "zh"),
+    ("croatian", "hr"),
+    ("czech", "cs"),
+    ("danish", "da"),
+    ("dutch", "nl"),
+    ("english", "en"),
+    ("estonian", "et"),
+    ("filipino", "fil"),
+    ("finnish", "fi"),
+    ("french", "fr"),
+    ("georgian", "ka"),
+    ("german", "de"),
+    ("greek", "el"),
+    ("hebrew", "he"),
+    ("hindi", "hi"),
+    ("hungarian", "hu"),
+    ("icelandic", "is"),
+    ("indonesian", "id"),
+    ("irish", "ga"),
+    ("italian", "it"),
+    ("japanese", "ja"),
+    ("kazakh", "kk"),
+    ("korean", "ko"),
+    ("kyrgyz", "ky"),
+    ("latvian", "lv"),
+    ("lithuanian", "lt"),
+    ("luxembourgish", "lb"),
+    ("macedonian", "mk"),
+    ("malay", "ms"),
+    ("mongolian", "mn"),
+    ("norwegian", "no"),
+    ("persian", "fa"),
+    ("polish", "pl"),
+    ("portuguese", "pt"),
+    ("romanian", "ro"),
+    ("russian", "ru"),
+    ("serbian", "sr"),
+    ("sinhala", "si"),
+    ("slovak", "sk"),
+    ("slovene", "sl"),
+    ("spanish", "es"),
+    ("swedish", "sv"),
+    ("tajik", "tg"),
+    ("tamil", "ta"),
+    ("thai", "th"),
+    ("turkish", "tr"),
+    ("turkmen", "tk"),
+    ("ukrainian", "uk"),
+    ("urdu", "ur"),
+    ("uzbek", "uz"),
+    ("vietnamese", "vi"),
+    ("other", "other"),
+];
+
+/// Return the CMS language code for a statement language name (e.g. `"english"` -> `"en"`).
+pub fn language_code(language: &str) -> Option<&'static str> {
+    LANGUAGE_MAP
+        .iter()
+        .find(|(name, _)| *name == language)
+        .map(|(_, code)| *code)
+}
+
+/// Return the CMS statement language name for a language code (e.g. `"en"` -> `"english"`).
+pub fn language_name_from_code(code: &str) -> Option<&'static str> {
+    LANGUAGE_MAP
+        .iter()
+        .find(|(_, c)| *c == code)
+        .map(|(name, _)| *name)
+}
+
 /// Find all the `Booklet` it makes sense to build for a single task.
 pub fn make_task_booklets(
     task: &IOITask,

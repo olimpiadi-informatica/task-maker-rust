@@ -136,6 +136,9 @@ pub struct IOITask {
     /// The number of decimal digits when displaying the scores.
     #[serde(default)]
     pub score_precision: usize,
+    /// The primary language code used when importing the task in CMS.
+    #[serde(default)]
+    pub primary_language: Option<String>,
     /// The graders registered for this task.
     pub grader_map: Arc<GraderMap>,
     /// The booklets to compile for this task.
@@ -230,6 +233,7 @@ impl IOITask {
             input_validator_generator: Default::default(),
             testcase_score_aggregator: TestcaseScoreAggregator::Min,
             score_precision: 0,
+            primary_language: None,
             grader_map: Arc::new(GraderMap::new::<&Path>(vec![])),
             booklets: vec![],
             difficulty: None,

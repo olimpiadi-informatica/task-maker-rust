@@ -8,7 +8,10 @@ use itertools::Itertools;
 use regex::Regex;
 use task_maker_diagnostics::{CodeSpan, Diagnostic};
 
-use crate::ioi::{get_language_from_extension, IOITask, SubtaskId, LANGUAGES};
+use crate::ioi::{
+    get_language_from_extension, language_code, language_name_from_code, IOITask, SubtaskId,
+    LANGUAGES,
+};
 use crate::sanity_checks::{make_sanity_check, SanityCheck, SanityCheckCategory};
 use crate::EvaluationData;
 
@@ -167,9 +170,13 @@ impl SanityCheck for StatementValid {
             found_valid_statement |= check_statement(&path)?;
         }
 
+        let mut found_languages = Vec::new();
         for language in LANGUAGES {
             if let Some(path) = find_language_statement_pdf(task, language) {
-                found_valid_statement |= check_statement(&path)?;
+                if check_statement(&path)? {
+                    found_valid_statement = true;
+                    found_languages.push(language);
+                }
             }
         }
 
@@ -180,6 +187,27 @@ impl SanityCheck for StatementValid {
                     LANGUAGES.join(", ")
                 )),
             )?;
+        } else if !found_languages.is_empty() {
+            // CMS defaults primary_language to "it" when unset in task.yaml.
+            let primary_language = task.primary_language.as_deref().unwrap_or("it");
+            let has_primary = found_languages
+                .iter()
+                .any(|lang| language_code(lang) == Some(primary_language));
+            if !has_primary {
+                let mut diagnostic = Diagnostic::error(format!(
+                    "Missing statement for primary language '{primary_language}'"
+                ))
+                .with_note(format!(
+                    "Found statements for: {}",
+                    found_languages.join(", ")
+                ));
+                if let Some(lang_name) = language_name_from_code(primary_language) {
+                    diagnostic = diagnostic.with_help(format!(
+                        "Add a statement for '{lang_name}' or update primary_language in task.yaml"
+                    ));
+                }
+                eval.add_diagnostic(diagnostic)?;
+            }
         }
 
         Ok(())
