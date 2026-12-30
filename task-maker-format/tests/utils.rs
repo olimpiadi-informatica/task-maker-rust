@@ -35,6 +35,7 @@ pub fn new_task_with_context(path: &Path) -> IOITask {
         input_validator_generator: Default::default(),
         testcase_score_aggregator: TestcaseScoreAggregator::Min,
         score_precision: 0,
+        primary_language: None,
         grader_map: Arc::new(GraderMap::new(Vec::<PathBuf>::new())),
         booklets: vec![],
         difficulty: None,

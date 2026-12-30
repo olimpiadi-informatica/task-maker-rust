@@ -8,7 +8,9 @@ use itertools::Itertools;
 use regex::Regex;
 use task_maker_diagnostics::{CodeSpan, Diagnostic};
 
-use crate::ioi::{get_language_from_extension, IOITask, SubtaskId, LANGUAGES};
+use crate::ioi::{
+    get_language_from_extension, language_name_from_code, IOITask, SubtaskId, LANGUAGE_MAP,
+};
 use crate::sanity_checks::{make_sanity_check, SanityCheck, SanityCheckCategory};
 use crate::EvaluationData;
 
@@ -167,9 +169,13 @@ impl SanityCheck for StatementValid {
             found_valid_statement |= check_statement(&path)?;
         }
 
-        for language in LANGUAGES {
+        let mut found_languages = Vec::new();
+        for (language, _code) in LANGUAGE_MAP {
             if let Some(path) = find_language_statement_pdf(task, language) {
-                found_valid_statement |= check_statement(&path)?;
+                if check_statement(&path)? {
+                    found_valid_statement = true;
+                    found_languages.push(language);
+                }
             }
         }
 
@@ -177,9 +183,29 @@ impl SanityCheck for StatementValid {
             eval.add_diagnostic(
                 Diagnostic::error("There is no functioning statement file").with_note(format!(
                     "Consider adding a statement in any of the languages supported by CMS ({})",
-                    LANGUAGES.join(", ")
+                    LANGUAGE_MAP.iter().map(|(lang, _)| lang).join(", ")
                 )),
             )?;
+        } else if !found_languages.is_empty() {
+            // CMS defaults primary_language to "it" when unset in task.yaml.
+            let primary_language = task.primary_language.as_deref().unwrap_or("it");
+            let primary_name = language_name_from_code(primary_language);
+            let has_primary = primary_name.is_some_and(|name| found_languages.contains(&name));
+            if !has_primary {
+                let mut diagnostic = Diagnostic::error(format!(
+                    "Missing statement for primary language '{primary_language}'"
+                ))
+                .with_note(format!(
+                    "Found statements for: {}",
+                    found_languages.join(", ")
+                ));
+                if let Some(lang_name) = primary_name {
+                    diagnostic = diagnostic.with_help(format!(
+                        "Add a statement for '{lang_name}' or update primary_language in task.yaml"
+                    ));
+                }
+                eval.add_diagnostic(diagnostic)?;
+            }
         }
 
         Ok(())
@@ -280,7 +306,7 @@ impl SanityCheck for StatementCompiledOrGit {
             check_statement(&path)?;
         }
 
-        for language in LANGUAGES {
+        for (language, _code) in LANGUAGE_MAP {
             if let Some(path) = find_language_statement_pdf(task, language) {
                 check_statement(&path)?;
             }

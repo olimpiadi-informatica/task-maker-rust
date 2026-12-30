@@ -141,6 +141,7 @@ pub fn parse_task<P: AsRef<Path>>(
         outfile,
         testcase_score_aggregator,
         score_precision: config.score_precision,
+        primary_language: config.primary_language,
         subtasks,
         testcases,
         grader_map,

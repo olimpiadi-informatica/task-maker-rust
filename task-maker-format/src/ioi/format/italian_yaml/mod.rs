@@ -774,6 +774,7 @@ pub fn parse_task<P: AsRef<Path>>(
         outfile,
         testcase_score_aggregator,
         score_precision: yaml.score_precision,
+        primary_language: yaml.primary_language,
         subtasks,
         testcases,
         grader_map,
